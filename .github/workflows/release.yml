@@ -138,6 +138,8 @@ jobs:
           name: JARVIS AI ${{ env.TAG }}
           body_path: release-notes.md
           make_latest: true
+          prerelease: false
+          draft: false
           files: |
             dist/${{ steps.version.outputs.apk }}
             dist/${{ steps.version.outputs.apk }}.sha256
