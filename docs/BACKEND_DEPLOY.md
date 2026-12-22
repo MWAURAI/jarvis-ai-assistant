@@ -6,8 +6,8 @@ The backend is a small Node.js server. It keeps your AI API key secret, checks t
 
 You need: a GitHub account with this repository, a [Render](https://render.com) account (sign in with GitHub), and an API key from [Anthropic](https://console.anthropic.com/settings/keys) or [OpenAI](https://platform.openai.com/api-keys).
 
-1. In Render, click **New › Blueprint**.
-2. Connect GitHub and pick **jarvis-ai-assistant**. Render reads [`render.yaml`](../render.yaml) and proposes a web service called **jarvis-backend**.
+1. Open **https://render.com/deploy?repo=https://github.com/MWAURAI/jarvis-ai-assistant** (or in Render click **New › Blueprint** and pick **jarvis-ai-assistant**).
+2. Sign in with GitHub if asked. Render reads [`render.yaml`](../render.yaml) and proposes a web service called **jarvis-backend**.
 3. Fill in the values it asks for:
    * `ANTHROPIC_API_KEY`: your Claude key (leave blank if using OpenAI)
    * `OPENAI_API_KEY`: your OpenAI key (leave blank if using Claude)

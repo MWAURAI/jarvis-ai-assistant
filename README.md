@@ -11,6 +11,12 @@
 
 ---
 
+## Deploy the backend (one click)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/MWAURAI/jarvis-ai-assistant)
+
+Sign in with GitHub, paste your AI key, click **Apply**. Details: [docs/BACKEND_DEPLOY.md](docs/BACKEND_DEPLOY.md).
+
 ## Download
 
 **[⬇ Download the latest APK](../../releases/latest)**: open this link on your Android phone and tap `JARVIS-AI-vX.Y.Z.apk`.
