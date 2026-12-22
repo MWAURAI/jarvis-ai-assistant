@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- JARVIS orb: glowing core inside two arc-reactor style rings. Fits the 66dp adaptive-icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- soft glow -->
+    <path
+        android:fillColor="#3300E5FF"
+        android:pathData="M54,22 a32,32 0 1,1 0,64 a32,32 0 1,1 0,-64z" />
+    <!-- outer ring -->
+    <path
+        android:strokeColor="#FF00E5FF"
+        android:strokeWidth="3"
+        android:fillColor="#00000000"
+        android:pathData="M54,25 a29,29 0 1,1 0,58 a29,29 0 1,1 0,-58z" />
+    <!-- outer ring segments -->
+    <path
+        android:strokeColor="#FFB2F5FF"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M33.5,40 A24,24 0 0,1 54,30 M74.5,40 A24,24 0 0,1 78,54 M74.5,68 A24,24 0 0,1 54,78 M33.5,68 A24,24 0 0,1 30,54" />
+    <!-- inner glow -->
+    <path
+        android:fillColor="#6600E5FF"
+        android:pathData="M54,37 a17,17 0 1,1 0,34 a17,17 0 1,1 0,-34z" />
+    <!-- core -->
+    <path
+        android:fillColor="#FFE6FCFF"
+        android:pathData="M54,42 a12,12 0 1,1 0,24 a12,12 0 1,1 0,-24z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,47 a7,7 0 1,1 0,14 a7,7 0 1,1 0,-14z" />
+</vector>

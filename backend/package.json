@@ -1,0 +1,20 @@
+{
+  "name": "jarvis-backend",
+  "version": "1.0.0",
+  "description": "Secure AI backend for the JARVIS Android assistant. Holds the AI API key so the app never does.",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test test/*.test.js",
+    "check": "node --check src/server.js && node --check src/app.js && node --check src/providers/index.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  },
+  "license": "MIT"
+}

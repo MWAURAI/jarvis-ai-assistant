@@ -1,0 +1,143 @@
+name: Release APK
+
+# Push a version tag (for example:  git tag v1.0.0 && git push origin v1.0.0)
+# and this workflow builds, checks, signs and publishes JARVIS-AI-v1.0.0.apk on GitHub Releases.
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)build, e.g. v1.0.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish release APK
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      # Signing secrets (Settings > Secrets and variables > Actions). Never committed to the repo.
+      KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      JARVIS_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      JARVIS_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      JARVIS_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Work out version from tag
+        id: version
+        run: |
+          if [[ ! "$TAG" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::Tag '$TAG' must look like v1.2.3"; exit 1
+          fi
+          MAJOR=${BASH_REMATCH[1]}; MINOR=${BASH_REMATCH[2]}; PATCH=${BASH_REMATCH[3]}
+          echo "name=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "code=$((MAJOR * 10000 + MINOR * 100 + PATCH))" >> "$GITHUB_OUTPUT"
+          echo "apk=JARVIS-AI-${TAG}.apk" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Backend checks
+        working-directory: backend
+        run: |
+          npm ci
+          npm run check
+          npm test
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare signing key
+        id: signing
+        run: |
+          KS="$RUNNER_TEMP/jarvis-release.jks"
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$JARVIS_KEYSTORE_PASSWORD" ] && [ -n "$JARVIS_KEY_ALIAS" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$KS"
+            if [ -z "$JARVIS_KEY_PASSWORD" ]; then echo "JARVIS_KEY_PASSWORD=$JARVIS_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"; fi
+            echo "permanent=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Signing secrets are not set. Using a one-off key: this APK installs fine, but a future release signed differently will need the app uninstalled first. See docs/RELEASING.md."
+            PW=$(openssl rand -hex 16)
+            keytool -genkeypair -v -keystore "$KS" -storetype PKCS12 -alias jarvis -keyalg RSA -keysize 4096 -validity 10000 \
+              -storepass "$PW" -keypass "$PW" -dname "CN=JARVIS AI, O=Personal, C=KE" > /dev/null
+            echo "::add-mask::$PW"
+            {
+              echo "JARVIS_KEYSTORE_PASSWORD=$PW"
+              echo "JARVIS_KEY_PASSWORD=$PW"
+              echo "JARVIS_KEY_ALIAS=jarvis"
+            } >> "$GITHUB_ENV"
+            echo "permanent=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "JARVIS_KEYSTORE_FILE=$KS" >> "$GITHUB_ENV"
+
+      - name: Unit tests, lint and release build
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon \
+            -PjarvisVersionName=${{ steps.version.outputs.name }} \
+            -PjarvisVersionCode=${{ steps.version.outputs.code }} \
+            testReleaseUnitTest lintRelease assembleRelease
+
+      - name: Verify signature and package
+        run: |
+          APK=$(ls android/app/build/outputs/apk/release/*.apk | grep -v unsigned | head -n1)
+          if [ -z "$APK" ]; then echo "::error::No signed release APK was produced"; exit 1; fi
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)
+          "$BUILD_TOOLS/apksigner" verify --print-certs "$APK"
+          "$BUILD_TOOLS/aapt2" dump badging "$APK" | head -n 3
+          mkdir -p dist
+          cp "$APK" "dist/${{ steps.version.outputs.apk }}"
+          (cd dist && sha256sum "${{ steps.version.outputs.apk }}" > "${{ steps.version.outputs.apk }}.sha256")
+          ls -la dist
+
+      - name: Write release notes
+        run: |
+          APK="${{ steps.version.outputs.apk }}"
+          URL="https://github.com/${{ github.repository }}/releases/download/${TAG}/${APK}"
+          {
+            echo "## JARVIS AI ${TAG}"
+            echo
+            echo "### Install on your Android phone"
+            echo "1. On your phone, open this page and tap **[${APK}](${URL})** to download it."
+            echo "2. Open the downloaded file. If Android asks, allow your browser or Files app to **install unknown apps**."
+            echo "3. Tap **Install**, then **Open**. Allow the microphone when JARVIS asks."
+            echo "4. In JARVIS, open **Settings**, enter your backend URL and access token, tap **Test connection**, then **Save**."
+            echo
+            echo "### Updating from an earlier version"
+            echo "Download the new APK and install it over the old one. Your conversations, memories and settings are kept."
+            if [ "${{ steps.signing.outputs.permanent }}" != "true" ]; then
+              echo
+              echo "> **Note:** this build was signed with a temporary key because the signing secrets are not set yet."
+              echo "> If Android says the update conflicts with an existing app, uninstall JARVIS first, then install this APK."
+            fi
+            echo
+            echo "SHA-256: \`$(cut -d' ' -f1 dist/${APK}.sha256)\`"
+            echo
+            echo "Full guide: [docs/INSTALL_ANDROID.md](https://github.com/${{ github.repository }}/blob/${TAG}/docs/INSTALL_ANDROID.md)"
+          } > release-notes.md
+          cat release-notes.md
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: JARVIS AI ${{ env.TAG }}
+          body_path: release-notes.md
+          make_latest: true
+          files: |
+            dist/${{ steps.version.outputs.apk }}
+            dist/${{ steps.version.outputs.apk }}.sha256

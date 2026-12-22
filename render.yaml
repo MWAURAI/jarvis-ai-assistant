@@ -1,0 +1,29 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# New > Blueprint > pick this repository. Render reads this file and creates the backend.
+services:
+  - type: web
+    name: jarvis-backend
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: AI_PROVIDER
+        value: anthropic # or: openai
+      - key: ANTHROPIC_API_KEY
+        sync: false # you paste it in the Render dashboard; never stored in git
+      - key: ANTHROPIC_MODEL
+        value: claude-sonnet-5-5
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini
+      - key: APP_ACCESS_TOKEN
+        generateValue: true # random secret; copy it into the app's Settings
+      - key: OWNER_NAME
+        sync: false

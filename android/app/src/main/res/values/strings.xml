@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">JARVIS</string>
+    <string name="voice_channel_name">Voice assistant</string>
+    <string name="voice_channel_description">Shown while JARVIS can use the microphone</string>
+</resources>

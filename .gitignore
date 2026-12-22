@@ -1,0 +1,33 @@
+# Secrets: never commit these
+.env
+*.env.local
+*.jks
+*.keystore
+keystore.properties
+signing/
+*.p12
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Android / Gradle
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/captures/
+android/.kotlin/
+*.iml
+.cxx/
+*.apk
+*.aab
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+dist/
+release-notes.md
